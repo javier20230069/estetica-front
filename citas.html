@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendar Cita - Estética</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f4f6f9; display: flex; align-items: center; justify-content: center; height: 100vh; }
+        .booking-card { max-width: 500px; width: 100%; background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+    <div class="booking-card">
+        <h3 class="text-center mb-4">📅 Nueva Cita</h3>
+        
+        <form id="formCita">
+            <div class="mb-3">
+                <label class="form-label">Selecciona el Servicio</label>
+                <select id="servicio" class="form-select" required>
+                    <option value="" selected disabled>Elige una opción...</option>
+                    <option value="Corte de Cabello">Corte de Cabello - $250</option>
+                    <option value="Tinte y Colorimetría">Tinte y Colorimetría - $1,500</option>
+                    <option value="Barba y Perfilado">Barba y Perfilado - $180</option>
+                    <option value="Maquillaje">Maquillaje Profesional - $800</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Fecha</label>
+                <input type="date" id="fecha" class="form-control" required>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label">Hora</label>
+                <input type="time" id="hora" class="form-control" required min="10:00" max="20:00">
+                <small class="text-muted">Horario de atención: 10:00 AM - 8:00 PM</small>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">Confirmar Reserva</button>
+                <a href="dashboard-cliente.html" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+            
+            <div id="mensaje" class="alert alert-info mt-3 text-center" style="display:none;"></div>
+        </form>
+    </div>
+
+    <script>
+        // Validar sesión
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!token || !user) window.location.href = 'index.html';
+
+        document.getElementById('formCita').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Obtener datos
+            const servicio = document.getElementById('servicio').value;
+            const fecha = document.getElementById('fecha').value;
+            const hora = document.getElementById('hora').value;
+            
+            // Combinar fecha y hora para formato ISO (Requisito de Base de Datos)
+            const fechaCompleta = new Date(`${fecha}T${hora}:00`).toISOString();
+
+            try {
+                // Enviar al Backend
+                const res = await fetch('https://estetica-back.vercel.app/api/citas', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': token 
+                    },
+                    body: JSON.stringify({ 
+                        usuario_id: user.id, 
+                        servicio: servicio, 
+                        fecha_cita: fechaCompleta 
+                    })
+                });
+
+                if (res.ok) {
+                    alert("¡Cita agendada con éxito!");
+                    window.location.href = 'dashboard-cliente.html'; // Volver al dashboard para verla en la tabla
+                } else {
+                    alert("Error al agendar. Intenta otro horario.");
+                }
+            } catch (err) {
+                alert("Error de conexión.");
+            }
+        });
+    </script>
+</body>
+</html>
